@@ -8,6 +8,7 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'package:provider/provider.dart';
 import 'logic/providers/quiz_provider.dart';
+import 'logic/providers/settings_provider.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
@@ -26,7 +27,15 @@ void main() async {
     );
   };
 
-  runApp(const SmartImamApp());
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => QuizProvider()),
+        ChangeNotifierProvider(create: (_) => SettingsProvider()),
+      ],
+      child: const SmartImamApp(),
+    ),
+  );
 }
 
 class SmartImamApp extends StatelessWidget {
@@ -36,7 +45,7 @@ class SmartImamApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       navigatorKey: navigatorKey,
-      title: 'Smart Imam',
+      title: 'NAMAZ REHBERİ',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
       home: const HomeScreen(),

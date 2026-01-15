@@ -27,6 +27,9 @@ class _PrayerTimesWidgetState extends State<PrayerTimesWidget> {
     _startTimer();
   }
 
+import '../../logic/services/widget_service.dart';
+
+// Inside _PrayerTimesWidgetState
   Future<void> _initLocation() async {
     try {
       final pos = await QiblaService.getCurrentLocation();
@@ -34,6 +37,9 @@ class _PrayerTimesWidgetState extends State<PrayerTimesWidget> {
         _position = pos;
         _prayerTimes = PrayerService.getPrayerTimes(pos);
       });
+      if (_prayerTimes != null) {
+        WidgetService.updateWidget(_prayerTimes!);
+      }
       _calculateProgress();
     } catch (e) {
       debugPrint("Widget location error: $e");

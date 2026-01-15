@@ -9,6 +9,9 @@ import '../widgets/prayer_times_widget.dart';
 import 'calendar_screen.dart';
 import 'surah_list_screen.dart';
 import 'quiz_screen.dart';
+import 'library_screen.dart';
+import 'settings_screen.dart';
+import 'mosque_finder_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -17,7 +20,7 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('SMART IMAM'),
+        title: const Text('NAMAZ REHBERİ'),
       ),
       body: Container(
         width: double.infinity,
@@ -55,6 +58,9 @@ class HomeScreen extends StatelessWidget {
         menuItem(context, Icons.calendar_month, 'Takvim'),
         menuItem(context, Icons.menu_book, 'Sureler'),
         menuItem(context, Icons.quiz, 'Yarışma'),
+        menuItem(context, Icons.local_library, 'Kütüphane'),
+        menuItem(context, Icons.mosque, 'Cami Bul'),
+        menuItem(context, Icons.settings, 'Ayarlar'),
       ],
     );
   }
@@ -96,6 +102,21 @@ class HomeScreen extends StatelessWidget {
            Navigator.push(
             context,
             MaterialPageRoute(builder: (context) => const QuizScreen()),
+          );
+        } else if (label == 'Kütüphane') {
+           Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const LibraryScreen()),
+          );
+        } else if (label == 'Cami Bul') {
+           Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const MosqueFinderScreen()),
+          );
+        } else if (label == 'Ayarlar') {
+           Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const SettingsScreen()),
           );
         }
       },

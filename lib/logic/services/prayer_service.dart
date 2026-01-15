@@ -1,5 +1,7 @@
 import 'package:adhan/adhan.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'alarm_service.dart';
 
 class PrayerService {
   /// Calculates prayer times for a given position
@@ -31,6 +33,31 @@ class PrayerService {
         return 'Yatsı';
       default:
         return '';
+    }
+  }
+
+  static Future<void> scheduleDailyAlarms(Position position) async {
+    final prayerTimes = getPrayerTimes(position);
+    final prefs = await SharedPreferences.getInstance();
+    final preReminder = prefs.getBool('pre_reminder') ?? false;
+
+    final prayers = [Prayer.fajr, Prayer.dhuhr, Prayer.asr, Prayer.maghrib, Prayer.isha];
+
+    for (var i = 0; i < prayers.length; i++) {
+      final prayer = prayers[i];
+      final time = prayerTimes.timeForPrayer(prayer);
+      if (time == null) continue;
+
+      // Schedule main Ezan
+      await AlarmService.scheduleAlarm(i, time);
+
+      // Schedule pre-reminder (15 mins before)
+      if (preReminder) {
+        final preTime = time.subtract(const Duration(minutes: 15));
+        if (preTime.isAfter(DateTime.now())) {
+          await AlarmService.scheduleAlarm(i + 100, preTime);
+        }
+      }
     }
   }
 

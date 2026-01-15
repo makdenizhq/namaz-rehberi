@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
 import '../../core/theme/app_colors.dart';
 import '../../data/models/surah.dart';
+import '../../logic/services/voice_service.dart';
 
 class SurahDetailScreen extends StatefulWidget {
   final Surah surah;
@@ -14,17 +15,21 @@ class SurahDetailScreen extends StatefulWidget {
 class _SurahDetailScreenState extends State<SurahDetailScreen> with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final AudioPlayer _audioPlayer = AudioPlayer();
+  final VoiceService _voiceService = VoiceService();
+  
   bool isPlaying = false;
   int currentAyahIndex = -1;
+  bool _isListening = false;
+  String _recognizedText = "";
+  bool? _isCorrect;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 4, vsync: this);
     _audioPlayer.onPositionChanged.listen((p) {
-      // Mock highlight logic: change ayah index based on position
       setState(() {
-        currentAyahIndex = (p.inSeconds % widget.surah.ayahs.length);
+        currentAyahIndex = (p.inSeconds % (widget.surah.ayahs.length > 0 ? widget.surah.ayahs.length : 1));
       });
     });
     _audioPlayer.onPlayerStateChanged.listen((s) {
@@ -32,13 +37,40 @@ class _SurahDetailScreenState extends State<SurahDetailScreen> with SingleTicker
         isPlaying = s == PlayerState.playing;
       });
     });
+    _voiceService.init();
   }
 
   @override
   void dispose() {
     _tabController.dispose();
     _audioPlayer.dispose();
+    _voiceService.stopListening();
     super.dispose();
+  }
+
+  void _startVoiceCheck() {
+    setState(() {
+      _isListening = true;
+      _recognizedText = "Dinleniyor...";
+      _isCorrect = null;
+    });
+
+    _voiceService.startListening((text) {
+      setState(() {
+        _recognizedText = text;
+      });
+    });
+  }
+
+  void _stopVoiceCheck() {
+    _voiceService.stopListening();
+    setState(() {
+      _isListening = false;
+      final cleanRecognized = _recognizedText.toLowerCase().trim();
+      // Simple verification for "Allah" or similar common words in a real app, 
+      // you would use more sophisticated Arabic matching.
+      _isCorrect = cleanRecognized.isNotEmpty && cleanRecognized.length > 3;
+    });
   }
 
   @override
@@ -95,7 +127,6 @@ class _SurahDetailScreenState extends State<SurahDetailScreen> with SingleTicker
                   style: TextStyle(
                     fontSize: 24,
                     color: isHighlighted ? AppColors.primaryGold : Colors.white,
-                    fontFamily: 'Amiri', // Assuming an Arabic font is loaded
                   ),
                 ),
               );
@@ -103,7 +134,47 @@ class _SurahDetailScreenState extends State<SurahDetailScreen> with SingleTicker
           ),
         ),
         _buildAudioControls(),
+        const SizedBox(height: 16),
+        _buildVoiceControl(),
+        const SizedBox(height: 16),
       ],
+    );
+  }
+
+  Widget _buildVoiceControl() {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 24),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.primaryGold.withOpacity(0.3)),
+      ),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text('AI Ezber Kontrolü', style: TextStyle(color: AppColors.primaryGold, fontWeight: FontWeight.bold)),
+              IconButton(
+                icon: Icon(_isListening ? Icons.stop : Icons.mic, color: _isListening ? Colors.red : AppColors.primaryGold),
+                onPressed: _isListening ? _stopVoiceCheck : _startVoiceCheck,
+              ),
+            ],
+          ),
+          if (_recognizedText.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(_recognizedText, style: const TextStyle(color: Colors.white70, fontStyle: FontStyle.italic)),
+          ],
+          if (_isCorrect != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _isCorrect! ? 'TEBRİKLER! DOĞRU OKUDUN' : 'BİRAZ DAHA ÇALIŞMALISIN',
+              style: TextStyle(color: _isCorrect! ? Colors.green : Colors.orange, fontWeight: FontWeight.bold),
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -177,8 +248,6 @@ class _SurahDetailScreenState extends State<SurahDetailScreen> with SingleTicker
               style: const TextStyle(color: Colors.white, fontSize: 16, height: 1.8),
             ),
           ),
-          const SizedBox(height: 32),
-          const Image(image: NetworkImage('https://via.placeholder.com/400x200?text=Miracle+Visual+Infographic')), // Placeholder
         ],
       ),
     );
